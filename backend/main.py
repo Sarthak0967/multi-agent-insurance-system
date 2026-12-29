@@ -99,7 +99,8 @@ def run_comparison():
         verbose=False  # 🔥 disable logs
     )
 
-    research_outputs = research_crew.kickoff()
+    research_result = research_crew.kickoff()
+    research_outputs = "\n\n".join(t.raw for t in research_result.tasks_output)
 
     # -----------------------------
     # STEP 2: Compare structured outputs

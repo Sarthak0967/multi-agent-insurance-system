@@ -33,7 +33,7 @@ Write-Host "Frontend image built." -ForegroundColor Green
 
 # STEP 5: Apply ConfigMap + Secret
 Write-Host "`n[5/8] Applying ConfigMap and Secret..." -ForegroundColor Yellow
-Write-Host "  Make sure k8s/secret.yaml has your real GOOGLE_API_KEY!" -ForegroundColor Magenta
+Write-Host "  Make sure k8s/secret.yaml has your real GROQ_API_KEY and DATABASE_URL!" -ForegroundColor Magenta
 kubectl apply -f k8s/configmap.yaml
 kubectl apply -f k8s/secret.yaml
 if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: ConfigMap/Secret apply failed." -ForegroundColor Red; exit 1 }

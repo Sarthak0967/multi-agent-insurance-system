@@ -18,7 +18,7 @@ Write-Host "[1/4] Switching Docker to Minikube daemon..." -ForegroundColor Yello
 
 # Build the new image version
 Write-Host "`n[2/4] Building image insurance-api:$Version ..." -ForegroundColor Yellow
-docker build -t "insurance-api:$Version" ./backend
+docker build -t "insurance-api:$Version" .
 if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: Build failed." -ForegroundColor Red; exit 1 }
 
 # Trigger rolling update
