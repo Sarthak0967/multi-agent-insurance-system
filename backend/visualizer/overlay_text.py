@@ -1,5 +1,6 @@
 import base64
 import io
+import re
 import textwrap
 from PIL import Image, ImageDraw, ImageFont
 
@@ -104,16 +105,20 @@ def overlay_text(image_base64: str, structured_text: str) -> str:
     font_section = _load_font(_FONT_CANDIDATES_REGULAR, size=24)
 
     # ── Parse structured text ─────────────────────────────────────────────────
-    lines    = structured_text.split("\n")
-    title    = ""
-    sections: list[str] = []
+    fields: dict[str, str] = {}
+    key = None
 
-    for line in lines:
-        line = line.strip()
-        if line.lower().startswith("title:"):
-            title = line.split(":", 1)[1].strip()
-        elif line.lower().startswith("section") and ":" in line:
-            sections.append(line.split(":", 1)[1].strip())
+    for line in structured_text.split("\n"):
+        line = line.strip().replace("*", "")
+        match = re.match(r"^([A-Za-z]+ ?\d?)\s*:\s*(.*)$", line)
+        if match:
+            key = match.group(1).lower().replace(" ", "")
+            fields[key] = match.group(2).strip()
+        elif line and key:
+            fields[key] = f"{fields[key]} {line}".strip()
+
+    title = fields.get("title", "")
+    sections = [fields[f"section{n}"] for n in range(1, 5) if fields.get(f"section{n}")]
 
     # ── Title bar ─────────────────────────────────────────────────────────────
     if title:

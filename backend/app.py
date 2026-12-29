@@ -1,6 +1,6 @@
 import os
 import json
-import re
+import logging
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from crewai import Crew, Process
@@ -66,12 +66,16 @@ def clean_llm_json(raw_output: str):
     Removes markdown ```json blocks if present
     and returns parsed JSON safely.
     """
-    cleaned = re.sub(r"```json|```", "", raw_output).strip()
+    start, end = raw_output.find("{"), raw_output.rfind("}")
 
     try:
-        return json.loads(cleaned)
+        return json.loads(raw_output[start:end + 1])
     except json.JSONDecodeError:
-        raise HTTPException(status_code=500, detail="Invalid JSON returned by LLM")
+        raise HTTPException(status_code=502, detail="Invalid JSON returned by LLM")
+
+
+def re_compact(text: str) -> str:
+    return text.lower().replace(" ", "").replace("*", "")
 
 
 # ==========================================
@@ -84,7 +88,7 @@ def health_check():
         "researcher_agent": "active",
         "explainer_agent": "active",
         "comparator_agent": "active",
-        "llm_status": "connected"
+        "llm_status": "configured" if os.getenv("GROQ_API_KEY") else "missing API key"
     }
 
 
@@ -167,7 +171,8 @@ def compare_policies(request: CompareRequest):
         verbose=False
     )
 
-    research_outputs = research_crew.kickoff()
+    research_result = research_crew.kickoff()
+    research_outputs = "\n\n".join(t.raw for t in research_result.tasks_output)
 
     # Step 2: Compare structured research
     comparison_task = create_comparison_task(
@@ -203,6 +208,13 @@ def generate_content(request: ConceptRequest):
         # Step 1 — Generate explanation + visual brief
         structured_text = generate_text(concept)
 
+        # Stop here if the model refused an off-topic concept
+        if "section1:" not in re_compact(structured_text):
+            raise HTTPException(
+                status_code=400,
+                detail="Please enter an insurance-related concept."
+            )
+
         # Step 2 — Parse visual metadata
         visual_meta = parse_visual_meta(structured_text)
 
@@ -219,11 +231,11 @@ def generate_content(request: ConceptRequest):
 
         image = f"data:image/png;base64,{final_image}"
 
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
+    except HTTPException:
+        raise
+    except Exception:
+        logging.exception("Concept generation failed")
+        raise HTTPException(status_code=500, detail="Generation failed.")
 
     return {
         "concept": concept,

@@ -11,14 +11,13 @@ policies = [
 conn = get_connection()
 cur = conn.cursor()
 
-for policy in policies:
-    try:
-        cur.execute(
-            "INSERT INTO policies (name, provider) VALUES (%s, %s)",
-            policy
-        )
-    except:
-        pass  # ignore duplicates
+for name, provider in policies:
+    cur.execute(
+        "INSERT INTO policiesdetails (name, provider) "
+        "SELECT %s, %s WHERE NOT EXISTS "
+        "(SELECT 1 FROM policiesdetails WHERE name = %s)",
+        (name, provider, name),
+    )
 
 conn.commit()
 cur.close()

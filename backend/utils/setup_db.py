@@ -1,33 +1,20 @@
-# setup_db.py
-from backend.utils.db import get_connection
+# Run from the backend folder: python -m utils.setup_db
+from utils.db import get_connection
 
 conn = get_connection()
 cur = conn.cursor()
 
 cur.execute("""
-CREATE TABLE IF NOT EXISTS policies (
+CREATE TABLE IF NOT EXISTS policiesdetails (
     id SERIAL PRIMARY KEY,
-    name VARCHAR(255) UNIQUE NOT NULL,
-    provider VARCHAR(255),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    name TEXT UNIQUE NOT NULL,
+    provider TEXT
 );
-CREATE TABLE IF NOT EXISTS policies (
-    id SERIAL PRIMARY KEY,
-    name TEXT UNIQUE,
-
-    min_age INT,
-    max_age INT,
-
-    min_income INT,
-    min_coverage INT,
-
-    category TEXT,
-    risk_level TEXT
-);
+ALTER TABLE policiesdetails ADD COLUMN IF NOT EXISTS provider TEXT;
 """)
 
 conn.commit()
 cur.close()
 conn.close()
 
-print("Table created successfully!")
+print("Table ready.")

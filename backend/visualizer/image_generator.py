@@ -18,7 +18,6 @@ from visualizer.prompts import build_image_prompt, parse_visual_meta
 load_dotenv()
 
 HF_API_KEY        = os.getenv("HF_API_KEY", "")
-print(HF_API_KEY)
 STABILITY_API_KEY = os.getenv("STABILITY_API_KEY", "")
 MODE              = os.getenv("IMAGE_MODE", "hf")
 
